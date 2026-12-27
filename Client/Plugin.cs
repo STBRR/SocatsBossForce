@@ -9,7 +9,7 @@ using SPTushonka.Common.Http;
 
 namespace BossForce.Client;
 
-[BepInPlugin("com.local.bossforce", "Boss Force", "1.3.0")]
+[BepInPlugin("com.local.bossforce", "Boss Force", "1.4.0")]
 [BepInDependency("com.sptushonka.core", BepInDependency.DependencyFlags.HardDependency)]
 public class Plugin : BasePlugin
 {
@@ -21,6 +21,7 @@ public class Plugin : BasePlugin
     internal static ConfigEntry<string> ForcedMaps;
     internal static ConfigEntry<string> GoonMaps;
     internal static ConfigEntry<string> CultistMaps;
+    internal static ConfigEntry<string> BlackDivisionMaps;
 
     // The maps the Goons have a spawn on (SPT's goonSpawnSystem.locationPool).
     private static readonly HashSet<string> GoonLocations = new() { "bigmap", "woods", "shoreline", "lighthouse" };
@@ -43,6 +44,9 @@ public class Plugin : BasePlugin
         CultistMaps = Config.Bind("Force Boss Spawn", "Cultist maps", "",
             "Comma separated maps with Force Cultists ticked. They only spawn at night (22:00 to 07:00) and on night Factory.");
 
+        BlackDivisionMaps = Config.Bind("Force Boss Spawn", "Black Division maps", "",
+            "Comma separated maps with Force Black Division ticked.");
+
         new PanelSetPatch().Enable();
         new PanelBlockPatch().Enable();
         new MapClockPatch().Enable();
@@ -50,6 +54,15 @@ public class Plugin : BasePlugin
         new ForceWavesPatch().Enable();
         new CultistNightPatch().Enable();
         new GameStartedPatch().Enable();
+        try
+        {
+            new BlackDivisionHostilityPatch().Enable();
+        }
+        catch (Exception ex)
+        {
+            Log.LogError("The Black Division hostility rules are not available: " + ex);
+        }
+
         AddComponent<BossTracker>();
 #if DIAG
         Diag.Enable();
@@ -66,7 +79,7 @@ public class Plugin : BasePlugin
     }
 
     /// <summary>Day/night Factory and low/high level Ground Zero are one entry on the map screen.</summary>
-    private static string MapKey(string id)
+    internal static string MapKey(string id)
     {
         id = id.ToLowerInvariant();
         return id switch
@@ -85,6 +98,11 @@ public class Plugin : BasePlugin
     internal static bool HasCultists(string locationId)
     {
         return !string.IsNullOrEmpty(locationId) && CultistLocations.Contains(MapKey(locationId));
+    }
+
+    internal static bool HasBlackDivision(string locationId)
+    {
+        return !string.IsNullOrEmpty(locationId) && BlackDivision.HasZones(MapKey(locationId));
     }
 
     internal static bool IsTicked(ConfigEntry<string> entry, string locationId)

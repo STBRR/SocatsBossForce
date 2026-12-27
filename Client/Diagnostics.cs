@@ -83,7 +83,7 @@ internal static class Diag
         protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotBossSpawn), nameof(BotBossSpawn.SpawnBossAndFollowers));
 
         [PatchPrefix]
-        private static void Prefix(BossLocationSpawn __1, int __3) => Log($"placing boss with {__3} followers: {Name(__1)}");
+        private static void Prefix(BossLocationSpawn __1, int __3, BotZone __4) => Log($"placing boss with {__3} followers in {__4?.NameZone}: {Name(__1)}");
     }
 
     private class BlockPatch : ModulePatch

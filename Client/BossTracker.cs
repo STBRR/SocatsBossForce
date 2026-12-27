@@ -49,6 +49,7 @@ public class BossTracker : MonoBehaviour
         [WildSpawnType.bossWedgeLab] = "Wedge",
         [WildSpawnType.bossBullyBlackDiv] = "Black Division boss",
         [WildSpawnType.bossScourgeEventLab] = "Scourge",
+        [WildSpawnType.pmcBotBlackDiv] = "Black Division",
     };
 
     private static readonly HashSet<string> Seen = new();
@@ -127,6 +128,18 @@ public class BossTracker : MonoBehaviour
                 continue;
             }
 
+            // Ordinary soldiers on dark Labs, so only reported where the mod put them.
+            if (settings.Role == WildSpawnType.pmcBotBlackDiv && !BlackDivision.Active)
+            {
+                continue;
+            }
+#if DIAG
+            if (settings.Role == WildSpawnType.pmcBotBlackDiv)
+            {
+                Diag.Log($"Black Division soldier alive: id={player.Id}");
+            }
+#endif
+
             var distance = Vector3.Distance(position, player.Position);
             if (!Distances.TryGetValue(name, out var nearest) || distance < nearest)
             {
@@ -138,11 +151,14 @@ public class BossTracker : MonoBehaviour
 
         foreach (var (name, distance) in Distances)
         {
-            if (Seen.Add(name) && Plugin.NotifyActive.Value)
+            if (Seen.Add(name))
             {
-                Plugin.Log.LogInfo($"Alert: {name} is active, {distance:0}m away");
-                NotificationManager.DisplayMessageNotification("Boss active on this map: " + name, ENotificationDurationType.Long,
-                    ENotificationIconType.Alert, new Il2CppSystem.Nullable<Color>(new Color(1f, 0.75f, 0.3f)));
+                Plugin.Log.LogInfo($"{name} is active, {distance:0}m away");
+                if (Plugin.NotifyActive.Value)
+                {
+                    NotificationManager.DisplayMessageNotification("Boss active on this map: " + name, ENotificationDurationType.Long,
+                        ENotificationIconType.Alert, new Il2CppSystem.Nullable<Color>(new Color(1f, 0.75f, 0.3f)));
+                }
             }
 
             if (distance > Plugin.NearbyDistance.Value || !Near.Add(name))

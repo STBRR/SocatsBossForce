@@ -16,3 +16,6 @@ C:\Users\Liam\.claude\jobs\cbfde247\tmp\BossForce-Client\BossForce.Client.pdb
 C:\Users\Liam\AppData\Local\Temp\claude\s\679004952741\scratchpad\diagout\BossForce.Client.deps.json
 C:\Users\Liam\AppData\Local\Temp\claude\s\679004952741\scratchpad\diagout\BossForce.Client.dll
 C:\Users\Liam\AppData\Local\Temp\claude\s\679004952741\scratchpad\diagout\BossForce.Client.pdb
+C:\Users\Liam\AppData\Local\Temp\claude\s\030001840889\scratchpad\diag\BossForce.Client.deps.json
+C:\Users\Liam\AppData\Local\Temp\claude\s\030001840889\scratchpad\diag\BossForce.Client.dll
+C:\Users\Liam\AppData\Local\Temp\claude\s\030001840889\scratchpad\diag\BossForce.Client.pdb

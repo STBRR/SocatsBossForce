@@ -14,7 +14,7 @@ namespace BossForce.Client;
 /// </summary>
 internal class ForceWavesPatch : ModulePatch
 {
-    /// <summary>The raid's map while bosses or cultists are forced on it, otherwise null.</summary>
+    /// <summary>The raid's map while anything is forced on it, otherwise null.</summary>
     internal static string Map;
     internal static bool Bosses;
     internal static bool Cultists;
@@ -25,14 +25,24 @@ internal class ForceWavesPatch : ModulePatch
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BossSpawnScenario), nameof(BossSpawnScenario.Init));
 
     [PatchPrefix]
-    private static void Prefix(Il2CppReferenceArray<BossLocationSpawn> __0)
+    private static void Prefix(ref Il2CppReferenceArray<BossLocationSpawn> __0)
     {
         try
         {
             Restore();
-            if (Map != null && __0 != null)
+            if (Map == null || __0 == null)
+            {
+                return;
+            }
+
+            if (Bosses || Cultists)
             {
                 Force(__0);
+            }
+
+            if (BlackDivision.Active)
+            {
+                __0 = BlackDivision.AddWave(__0, Map);
             }
         }
         catch (Exception ex)

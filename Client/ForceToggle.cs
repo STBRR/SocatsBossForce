@@ -41,6 +41,8 @@ internal class RaidStartPatch : ModulePatch
         {
             CultistNightPatch.Map = null;
             ForceWavesPatch.Map = null;
+            BlackDivision.Active = false;
+            BlackDivisionHostilityPatch.Reset();
             ForceWavesPatch.Restore();
 #if DIAG
             Diag.Reset();
@@ -50,7 +52,8 @@ internal class RaidStartPatch : ModulePatch
             var bosses = Plugin.IsTicked(Plugin.ForcedMaps, map);
             var cultists = Plugin.HasCultists(map) && Plugin.IsTicked(Plugin.CultistMaps, map)
                 && (MapClock.Panel == null || MapClock.IsNight(map, settings.SelectedDateTime));
-            if (!bosses && !cultists)
+            var blackDivision = Plugin.HasBlackDivision(map) && Plugin.IsTicked(Plugin.BlackDivisionMaps, map);
+            if (!bosses && !cultists && !blackDivision)
             {
                 return;
             }
@@ -58,6 +61,7 @@ internal class RaidStartPatch : ModulePatch
             ForceWavesPatch.Map = map;
             ForceWavesPatch.Bosses = bosses;
             ForceWavesPatch.Cultists = cultists;
+            BlackDivision.Active = blackDivision;
             CultistNightPatch.Map = cultists ? map : null;
 
             // The raid settings screen has its own "enable bosses" option, which would win over the spawn chance.
@@ -121,6 +125,7 @@ internal static class ForceToggle
     private const string BossName = "ForceBossBox";
     private const string CultistsName = "ForceCultistsBox";
     private const string GoonsName = "SpawnGoonsBox";
+    private const string BlackDivisionName = "BlackDivisionBox";
 
     private static LocationInfoPanel _panel;
     private static GameObject _cultists;
@@ -187,6 +192,10 @@ internal static class ForceToggle
         var goons = boxes.Find(GoonsName);
         goons.GetComponent<UpdatableToggle>().SetIsOnWithoutNotify(Plugin.IsTicked(Plugin.GoonMaps, locationId));
         goons.gameObject.SetActive(forced && Plugin.HasGoons(locationId));
+
+        var blackDivision = boxes.Find(BlackDivisionName);
+        blackDivision.GetComponent<UpdatableToggle>().SetIsOnWithoutNotify(Plugin.IsTicked(Plugin.BlackDivisionMaps, locationId));
+        blackDivision.gameObject.SetActive(Plugin.HasBlackDivision(locationId));
     }
 
     internal static GameObject Create(LocationInfoPanel panel, Transform row)
@@ -253,11 +262,42 @@ internal static class ForceToggle
         var cultists = UnityEngine.Object.Instantiate(toggle.gameObject, boxes.transform, false).GetComponent<UpdatableToggle>();
         var goons = UnityEngine.Object.Instantiate(toggle.gameObject, boxes.transform, false).GetComponent<UpdatableToggle>();
 
+        var blackDivision = UnityEngine.Object.Instantiate(toggle.gameObject, boxes.transform, false).GetComponent<UpdatableToggle>();
+        PlaceAbove(blackDivision.gameObject);
+
         Setup(toggle, BossName, "Force Bosses", panel, clone.transform, Plugin.ForcedMaps);
         Setup(cultists, CultistsName, "Force Cultists", panel, clone.transform, Plugin.CultistMaps);
         Setup(goons, GoonsName, "Goons", panel, clone.transform, Plugin.GoonMaps);
+        Setup(blackDivision, BlackDivisionName, "Force Black Division", panel, clone.transform, Plugin.BlackDivisionMaps);
         Plugin.Log.LogInfo("Force Boss Spawn boxes added to the map screen.");
         return clone;
+    }
+
+    /// <summary>A fourth box does not fit the line, so it goes above it, where the invisible header is.</summary>
+    private static void PlaceAbove(GameObject box)
+    {
+        var element = box.GetComponent<LayoutElement>();
+        if (element == null)
+        {
+            element = box.AddComponent<LayoutElement>();
+        }
+
+        element.ignoreLayout = true;
+
+        var fitter = box.GetComponent<ContentSizeFitter>();
+        if (fitter == null)
+        {
+            fitter = box.AddComponent<ContentSizeFitter>();
+        }
+
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        var rect = box.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 4f);
     }
 
     private static void Setup(UpdatableToggle toggle, string name, string label, LocationInfoPanel panel, Transform clone, ConfigEntry<string> entry)
